@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banana Sweetness Check</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fffbea; color: #1f2937; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0 4px; }
+  .sub { margin: 0 0 16px; color: #6b7280; font-size: 15px; }
+
+  .btn {
+    display: block; width: 100%; padding: 16px; font-size: 17px; font-weight: 600;
+    border-radius: 12px; margin-bottom: 10px; text-align: center; cursor: pointer;
+    border: none;
+  }
+  .primary { background: #f5c518; color: #000; }
+  .secondary { background: #fff; border: 2px solid #e5e7eb; }
+  .btn:disabled { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { margin-bottom: 0; }
+
+  input[type=file] { display: none; }
+
+  /* Photo grid */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .photo-item {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+  }
+  .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-item .num {
+    position: absolute; top: 4px; left: 4px;
+    background: rgba(0,0,0,.6); color: #fff;
+    font-size: 11px; font-weight: 700;
+    padding: 2px 6px; border-radius: 999px;
+  }
+  .photo-item .remove {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(0,0,0,.65); color: #fff;
+    border: none; border-radius: 50%;
+    width: 22px; height: 22px; font-size: 13px;
+    line-height: 1; cursor: pointer;
+  }
+  .photo-item.best {
+    border: 2px solid #22c55e;
+    box-shadow: 0 0 0 3px rgba(34,197,94,.15);
+  }
+  .photo-item .best-badge {
+    position: absolute; bottom: 4px; left: 4px; right: 4px;
+    background: #22c55e; color: #fff; font-size: 10px; font-weight: 700;
+    text-align: center; padding: 2px 4px; border-radius: 6px;
+  }
+
+  #status { font-size: 15px; color: #6b7280; min-height: 22px; margin-bottom: 6px; }
+  .winner-banner {
+    display: none; background: #dcfce7; color: #166534; font-weight: 700;
+    padding: 10px 12px; border-radius: 10px; margin: 10px 0;
+    text-align: center; font-size: 15px;
+  }
+
+  /* Results */
+  .results-list { margin-top: 10px; }
+  .result-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #fff; border-radius: 10px; padding: 10px;
+    margin-bottom: 8px; border: 1px solid #e5e7eb;
+  }
+  .result-row.winner { border: 2px solid #22c55e; }
+  .result-row .meta { flex: 1; }
+  .result-row .label { font-size: 15px; font-weight: 600; }
+  .result-row .eat { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .result-row .alt { font-size: 12px; color: #6b7280; margin-top: 3px; }
+  .result-row .warn { font-size: 12px; color: #b45309; margin-top: 3px; }
+
+  .condition-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    margin-bottom: 6px;
+  }
+  .condition-normal     { background: #dcfce7; color: #166534; }
+  .condition-unripe     { background: #fef3c7; color: #92400e; }
+  .condition-rotten     { background: #fee2e2; color: #991b1b; }
+  .condition-not_banana { background: #e5e7eb; color: #374151; }
+  .condition-uncertain  { background: #fef3c7; color: #92400e; }
+  .condition-not_banana { background: #e5e7eb; color: #374151; }
+
+  .note { font-size: 13px; color: #6b7280; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Banana Sweetness Check</h1>
+  <p class="sub">Add banana photos (up to 10), then we will tell you which one is the sweetest.</p>
+
+  <!-- Landing: single "Add" button (camera or gallery on mobile) -->
+  <section id="view-add">
+    <label class="btn primary" for="file-input">📷 Add banana photo</label>
+    <input type="file" id="file-input" accept="image/*" capture="environment">
+  </section>
+
+  <!-- Photo grid + results -->
+  <div class="photo-grid" id="photo-grid"></div>
+  <div id="status"></div>
+  <div class="winner-banner" id="winner"></div>
+  <div class="results-list" id="results"></div>
+
+  <!-- Actions: shown once at least one photo is added -->
+  <div class="btn-row" id="actions" style="display:none;">
+    <button class="btn secondary" id="add-more">➕ Add more</button>
+    <button class="btn primary" id="analyze">Analyze</button>
+  </div>
+
+  <p class="note">This is an estimate based on peel color and may shift with lighting.
+  For best results, use a plain background and bright, even light.</p>
+</main>
+
+<script>
+const MAX_PHOTOS = 10;
+
+const fileInput = document.getElementById("file-input");
+const photoGrid = document.getElementById("photo-grid");
+const statusEl = document.getElementById("status");
+const winnerEl = document.getElementById("winner");
+const resultsEl = document.getElementById("results");
+const actions = document.getElementById("actions");
+const addMoreBtn = document.getElementById("add-more");
+const analyzeBtn = document.getElementById("analyze");
+const viewAdd = document.getElementById("view-add");
+
+let photos = [];
+let lastResults = null;
+
+// Resize + compress before upload (keeps mobile fast)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+}
+
+// Render thumbnails (with number, remove button, best badge)
+function renderPhotos() {
+  photoGrid.innerHTML = "";
+  photos.forEach((f, idx) => {
+    const item = document.createElement("div");
+    item.className = "photo-item";
+
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(f);
+    img.alt = "Banana " + (idx + 1);
+    item.appendChild(img);
+
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = "#" + (idx + 1);
+    item.appendChild(num);
+
+    const rm = document.createElement("button");
+    rm.className = "remove";
+    rm.textContent = "×";
+    rm.addEventListener("click", () => {
+      photos.splice(idx, 1);
+      lastResults = null;
+      renderPhotos();
+      renderResults();
+      refreshUI();
+    });
+    item.appendChild(rm);
+
+    if (lastResults) {
+      const r = lastResults.bananas.find(b => b.index === idx + 1);
+      if (r && r.is_best) {
+        item.classList.add("best");
+        const badge = document.createElement("span");
+        badge.className = "best-badge";
+        badge.textContent = "🏆 Sweetest";
+        item.appendChild(badge);
+      }
+    }
+
+    photoGrid.appendChild(item);
+  });
+}
+
+// Render per-photo results: condition badge + label + advice (no "x/4")
+function renderResults() {
+  resultsEl.innerHTML = "";
+  winnerEl.style.display = "none";
+  if (!lastResults) return;
+
+  if (lastResults.best && lastResults.best !== 0) {
+    winnerEl.style.display = "block";
+    winnerEl.textContent = lastResults.summary;
+  } else {
+    statusEl.textContent = lastResults.summary;
+  }
+
+  lastResults.bananas.forEach(r => {
+    const cond = r.condition || "normal";
+    const row = document.createElement("div");
+    row.className = "result-row" + (r.is_best ? " winner" : "");
+
+    const badgeText = cond === "not_banana" ? "NOT A BANANA" : cond.toUpperCase();
+
+    let html = `
+      <div class="meta">
+        <span class="condition-badge condition-${cond}">${badgeText}</span>
+        <div class="label">#${r.index} — ${r.label}</div>
+        <div class="eat">${r.advice.eat_within}</div>
+    `;
+    if (r.alternative_label) {
+      html += `<div class="alt">Could also be: ${r.alternative_label}</div>`;
+    }
+    if (r.warnings && r.warnings.length) {
+      html += `<div class="warn">${r.warnings.join(" ")}</div>`;
+    }
+    html += `</div>`;
+    row.innerHTML = html;
+    resultsEl.appendChild(row);
+  });
+}
+
+// Update buttons / landing visibility
+function refreshUI() {
+  const n = photos.length;
+  actions.style.display = n > 0 ? "flex" : "none";
+  viewAdd.style.display = n === 0 ? "block" : "none";
+  addMoreBtn.disabled = n >= MAX_PHOTOS;
+  addMoreBtn.textContent = n >= MAX_PHOTOS ? "Maximum 10 photos" : "➕ Add more";
+  analyzeBtn.disabled = n < 1;
+  analyzeBtn.textContent = n > 0 ? `Analyze ${n} banana${n > 1 ? "s" : ""}` : "Analyze";
+}
+
+// Add a photo (camera or gallery from <input>)
+fileInput.addEventListener("change", e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (photos.length >= MAX_PHOTOS) {
+    statusEl.textContent = `Maximum ${MAX_PHOTOS} photos reached.`;
+    return;
+  }
+  photos.push(f);
+  lastResults = null;
+  statusEl.textContent = "";
+  renderPhotos();
+  renderResults();
+  refreshUI();
+});
+
+// "Add more" -> open picker again
+addMoreBtn.addEventListener("click", () => {
+  if (photos.length >= MAX_PHOTOS) return;
+  fileInput.click();
+});
+
+// Analyze -> send all photos to /compareN
+analyzeBtn.addEventListener("click", async () => {
+  if (photos.length === 0) return;
+  analyzeBtn.disabled = true;
+  statusEl.textContent = `Analyzing ${photos.length} banana${photos.length > 1 ? "s" : ""}...`;
+  winnerEl.style.display = "none";
+  resultsEl.innerHTML = "";
+
+  try {
+    const blobs = await Promise.all(photos.map(f => shrink(f)));
+    const fd = new FormData();
+    blobs.forEach((b, i) => fd.append("files", b, `b${i + 1}.jpg`));
+    const res = await fetch("/compareN", { method: "POST", body: fd });
+    if (!res.ok) throw new Error("server " + res.status);
+    const d = await res.json();
+    if (d.error) { statusEl.textContent = d.error; refreshUI(); return; }
+
+    statusEl.textContent = "";
+    lastResults = d;
+    renderPhotos();
+    renderResults();
+  } catch (e) {
+    statusEl.textContent = "Failed: " + e.message;
+  } finally {
+    refreshUI();
+  }
+});
+
+renderPhotos();
+refreshUI();
+</script>
+</body>
+</html>
