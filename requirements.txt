@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+python-multipart
+numpy==2.4.6
+opencv-python-headless
+joblib==1.6.0
+scikit-learn==1.6.1
+onnxruntime==1.32.0
