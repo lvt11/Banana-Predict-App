@@ -89,6 +89,10 @@
     font-size: 24px; font-weight: 800;
     box-shadow: 0 6px 14px rgba(120, 90, 0, 0.25);
   }
+  /* Once a photo is added, the box shrinks so the photos and ANALYZE stay in view */
+  .upload-box.compact { aspect-ratio: auto; height: 130px; border-radius: 28px; }
+  .upload-box.compact .cam { font-size: 30px; }
+  .upload-box.compact .upload-desc { display: none; }
   .upload-box.disabled { opacity: .55; pointer-events: none; }
 
   /* Photo strip: swipe left/right when photos don't fit */
@@ -339,6 +343,7 @@ function refreshUI() {
   const n = photos.length;
   const full = n >= MAX_PHOTOS;
   actions.style.display = n > 0 ? "block" : "none";
+  uploadBox.classList.toggle("compact", n > 0);
   uploadBox.classList.toggle("disabled", full);
   uploadTitle.textContent = full ? "Maximum 10 photos" : "Add banana photo";
   analyzeBtn.disabled = n < 1;
