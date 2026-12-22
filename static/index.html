@@ -72,14 +72,41 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    cursor: pointer;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(80, 70, 0, 0.10);
-    transition: transform .15s, box-shadow .15s, height .2s;
+    transition: height .2s;
   }
-  .upload-box:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(80, 70, 0, 0.14); }
   .upload-box .cam { font-size: 42px; line-height: 1; }
   .upload-box .upload-title { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 18px; font-weight: 600; }
+  .upload-box { font: inherit; color: inherit; padding: 0; cursor: pointer; transition: height .2s, transform .15s, box-shadow .15s; }
+  .upload-box:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(80, 70, 0, 0.14); }
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(30, 42, 28, .45);
+  }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet {
+    width: 100%; max-width: 520px;
+    display: grid; gap: 10px;
+    background: #fff;
+    border-radius: 28px 28px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: sheet-up .22s ease-out;
+  }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet-opt {
+    padding: 16px;
+    border: 2px solid var(--yellow);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 16px "Plus Jakarta Sans", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .sheet-opt:hover, .sheet-opt:focus-visible { background: var(--yellow); }
+  .sheet-opt.cancel { border-color: var(--border); color: var(--muted); }
   .upload-box .upload-desc { font-size: 13px; color: var(--muted); max-width: 75%; text-align: center; line-height: 1.4; }
   .upload-box .plus-badge {
     position: absolute; right: 16px; bottom: 16px;
@@ -90,8 +117,8 @@
     box-shadow: 0 6px 14px rgba(120, 90, 0, 0.25);
   }
   /* Once a photo is added, the box shrinks so the photos and ANALYZE stay in view */
-  .upload-box.compact { aspect-ratio: auto; height: 130px; border-radius: 28px; }
-  .upload-box.compact .cam { font-size: 30px; }
+  .upload-box.compact { aspect-ratio: auto; height: 120px; border-radius: 28px; }
+  .upload-box.compact .cam { display: none; }
   .upload-box.compact .upload-desc { display: none; }
   .upload-box.disabled { opacity: .55; pointer-events: none; }
 
@@ -228,13 +255,22 @@
   <h1>Banana Sweetness Check</h1>
   <p class="sub">Upload banana photos (up to 10). Our AI checks ripeness, detects spoilage, and tells you which one is sweetest.</p>
 
-  <label class="upload-box" id="upload-box" for="file-input">
+  <button type="button" class="upload-box" id="upload-box">
     <span class="cam">📷</span>
     <span class="upload-title" id="upload-title">Add banana photo</span>
-    <span class="upload-desc">Tap to take a photo with your camera or choose from gallery</span>
+    <span class="upload-desc">Tap to take a photo or choose from gallery</span>
     <span class="plus-badge">+</span>
-    <input type="file" id="file-input" accept="image/*">
-  </label>
+  </button>
+
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-label="Add banana photo">
+      <button type="button" class="sheet-opt" id="pick-camera">📷 Take a photo</button>
+      <button type="button" class="sheet-opt" id="pick-gallery">🖼️ Choose from gallery</button>
+      <button type="button" class="sheet-opt cancel" id="pick-cancel">Cancel</button>
+    </div>
+  </div>
+  <input type="file" id="file-camera" accept="image/*" capture="environment">
+  <input type="file" id="file-input" accept="image/*">
 
   <div class="photo-grid" id="photo-grid"></div>
 
@@ -253,6 +289,7 @@
 const MAX_PHOTOS = 10;
 
 const fileInput = document.getElementById("file-input");
+const cameraInput = document.getElementById("file-camera");
 const uploadBox = document.getElementById("upload-box");
 const uploadTitle = document.getElementById("upload-title");
 const photoGrid = document.getElementById("photo-grid");
@@ -452,7 +489,7 @@ function refreshUI() {
   analyzeBtn.disabled = n < 1;
 }
 
-fileInput.addEventListener("change", e => {
+function onPick(e) {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
@@ -467,7 +504,16 @@ fileInput.addEventListener("change", e => {
   renderResults();
   refreshUI();
   requestAnimationFrame(() => { photoGrid.scrollLeft = photoGrid.scrollWidth; });
-});
+}
+[fileInput, cameraInput].forEach(i => i.addEventListener("change", onPick));
+const sheet = document.getElementById("sheet");
+const closeSheet = () => { sheet.hidden = true; };
+uploadBox.addEventListener("click", () => { sheet.hidden = false; });
+sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+document.getElementById("pick-cancel").addEventListener("click", closeSheet);
+document.getElementById("pick-camera").addEventListener("click", () => { closeSheet(); cameraInput.click(); });
+document.getElementById("pick-gallery").addEventListener("click", () => { closeSheet(); fileInput.click(); });
 
 analyzeBtn.addEventListener("click", async () => {
   if (photos.length === 0) return;
