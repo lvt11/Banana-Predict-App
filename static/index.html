@@ -27,11 +27,11 @@
 
   /* Big yellow circle; its lower arc is the curve */
   .hero-bg {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 50vh;
     z-index: -1;
     overflow: hidden;
-    background: var(--cream-white);
   }
   .hero-bg::before {
     content: "";
