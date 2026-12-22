@@ -181,23 +181,35 @@
   #status { font-size: 15px; color: var(--muted); min-height: 22px; margin: 10px 0 4px; }
 
   .winner-banner {
-    display: none;
-    background: #dcfce7; color: #166534; font-weight: 700;
-    padding: 12px 14px; border-radius: 16px; margin: 10px 0;
-    text-align: center; font-size: 15px;
+    display: none; align-items: center; gap: 12px;
+    background: #e3f6e8; color: #14532d; font-weight: 700;
+    padding: 14px 16px; border-radius: 20px; margin: 12px 0;
+    font-size: 15px; line-height: 1.4;
   }
-  .results-list { margin-top: 8px; }
-  .result-row {
-    display: flex; gap: 10px;
-    background: #fff; border-radius: 18px; padding: 12px 14px;
-    margin-bottom: 10px; border: 1px solid var(--border);
+  .winner-banner .trophy { font-size: 30px; line-height: 1; }
+  .results-list { margin-top: 8px; display: grid; gap: 12px; }
+  .result-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 22px;
+    padding: 14px; box-shadow: 0 6px 18px rgba(80, 70, 0, .07);
   }
-  .result-row.winner { border: 2px solid #22c55e; }
-  .result-row .meta { flex: 1; }
-  .result-row .label { font-size: 15px; font-weight: 700; margin-top: 2px; }
-  .result-row .eat { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .result-row .alt { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .result-row .warn { font-size: 12px; color: #b45309; margin-top: 4px; }
+  .result-card.winner { border: 2px solid #22c55e; }
+  .rc-top { display: flex; gap: 12px; align-items: center; }
+  .rc-thumb { width: 68px; height: 68px; flex: none; border-radius: 16px; object-fit: cover; background: #f3f4ee; }
+  .rc-main { flex: 1; min-width: 0; }
+  .rc-title { font-family: "Fredoka", "Nunito", sans-serif; font-size: 18px; font-weight: 600; margin: 6px 0 4px; }
+  .rc-conf { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .rc-bar { flex: 1; height: 8px; border-radius: 99px; background: #eceee6; overflow: hidden; }
+  .rc-bar i { display: block; height: 100%; border-radius: 99px; background: var(--yellow); }
+  .rc-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 16px 3px 4px; }
+  .rc-seg { text-align: center; font-size: 11px; color: var(--muted); }
+  .rc-seg b { display: block; height: 10px; border-radius: 99px; margin-bottom: 6px; opacity: .55; }
+  .rc-seg.on { color: var(--ink); font-weight: 800; }
+  .rc-seg.on b { height: 14px; margin: -2px 0 4px; opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+  .rc-info { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px; font-size: 14px; }
+  .rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rc-chips span { background: #fff6d6; border: 1px solid #f3dd8a; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .rc-alt { font-size: 12px; color: var(--muted); }
+  .rc-warn { background: #fef3c7; color: #92400e; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
 
   .condition-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .5px; }
   .condition-normal     { background: #dcfce7; color: #166534; }
@@ -270,7 +282,7 @@ function renderPhotos() {
     item.className = "photo-item";
 
     const img = document.createElement("img");
-    img.src = URL.createObjectURL(f);
+    img.src = urlOf(f);
     img.alt = "Banana " + (idx + 1);
     item.appendChild(img);
 
@@ -306,36 +318,127 @@ function renderPhotos() {
   });
 }
 
+const STAGES = ["Not sweet", "Slightly sweet", "Sweet", "Very sweet", "Rotten"];
+const STAGE_SHORT = ["Unripe", "Slightly", "Sweet", "Very", "Rotten"];
+const STAGE_COLORS = ["#8fc94a", "#d6e37c", "#f5d04e", "#a5672a", "#b9bcc0"];
+const FALLBACK = [
+  { uses: ["Wait a few days"], tip: "Keep it at room temperature to ripen." },
+  { uses: ["Fruit bowl", "Oatmeal"], tip: "Good to eat in a day or two." },
+  { uses: ["Snack", "Pancakes"], tip: "Great to eat right now." },
+  { uses: ["Smoothie", "Banana bread"], tip: "Eat soon, or freeze it." },
+  { uses: [], tip: "Not recommended to eat." }
+];
+
+const urlOf = f => f._url || (f._url = URL.createObjectURL(f));
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function stageOf(r) {
+  const c = r.condition || "normal";
+  if (c === "not_banana" || c === "uncertain") return null;
+  if (c === "rotten") return 4;
+  if (c === "unripe") return 0;
+  const l = (r.label || "").toLowerCase();
+  if (/rotten/.test(l)) return 4;
+  if (/very|over/.test(l)) return 3;
+  if (/slight/.test(l)) return 1;
+  if (/not sweet|unripe/.test(l)) return 0;
+  if (/sweet|ripe/.test(l)) return 2;
+  return null;
+}
+
 function renderResults() {
   resultsEl.innerHTML = "";
   winnerEl.style.display = "none";
   if (!lastResults) return;
 
   if (lastResults.best && lastResults.best !== 0) {
-    winnerEl.style.display = "block";
-    winnerEl.textContent = lastResults.summary;
+    winnerEl.innerHTML = '<span class="trophy">🏆</span><span></span>';
+    winnerEl.lastChild.textContent = lastResults.summary;
+    winnerEl.style.display = "flex";
   } else {
     statusEl.textContent = lastResults.summary;
   }
 
   lastResults.bananas.forEach(r => {
     const cond = r.condition || "normal";
-    const row = document.createElement("div");
-    row.className = "result-row" + (r.is_best ? " winner" : "");
-    const badgeText = cond === "not_banana" ? "NOT A BANANA" : cond.toUpperCase();
+    const st = stageOf(r);
+    const advice = r.advice || {};
 
-    let html = `
-      <div class="meta">
-        <span class="condition-badge condition-${cond}">${badgeText}</span>
-        <div class="label">#${r.index} — ${r.label}</div>
-        <div class="eat">${r.advice.eat_within}</div>
-        ${r.confidence !== null && r.confidence !== undefined ? `<div class="alt">Confidence: ${Math.round(r.confidence * 100)}%</div>` : ""}
-    `;
-    if (r.alternative_label) html += `<div class="alt">Could also be: ${r.alternative_label}</div>`;
-    if (r.warnings && r.warnings.length) html += `<div class="warn">${r.warnings.join(" ")}</div>`;
-    html += `</div>`;
-    row.innerHTML = html;
-    resultsEl.appendChild(row);
+    // Use any extra advice from the server (list = chips, string = tip), else a default
+    let uses = [], tip = "";
+    Object.entries(advice).forEach(([k, v]) => {
+      if (k === "eat_within") return;
+      if (Array.isArray(v) && !uses.length) uses = v.map(String);
+      else if (typeof v === "string" && !tip) tip = v;
+    });
+    if (st !== null && !uses.length && !tip) { uses = FALLBACK[st].uses; tip = FALLBACK[st].tip; }
+
+    const card = el("div", "result-card" + (r.is_best ? " winner" : ""));
+
+    const top = el("div", "rc-top");
+    const photo = photos[r.index - 1];
+    if (photo) {
+      const im = el("img", "rc-thumb");
+      im.src = urlOf(photo);
+      im.alt = "Banana " + r.index;
+      top.appendChild(im);
+    }
+    const main = el("div", "rc-main");
+    const badgeText = cond === "not_banana" ? "NOT A BANANA"
+      : (cond === "normal" && st !== null ? STAGES[st] : cond).toUpperCase();
+    main.appendChild(el("span", "condition-badge condition-" + cond, badgeText));
+    main.appendChild(el("div", "rc-title", `#${r.index} · ${r.label}`));
+    if (r.confidence !== null && r.confidence !== undefined) {
+      const pct = Math.round(r.confidence * 100);
+      const conf = el("div", "rc-conf");
+      conf.appendChild(el("span", "", "Confidence"));
+      const bar = el("div", "rc-bar");
+      const fill = el("i");
+      fill.style.width = pct + "%";
+      bar.appendChild(fill);
+      conf.appendChild(bar);
+      conf.appendChild(el("span", "", pct + "%"));
+      main.appendChild(conf);
+    }
+    top.appendChild(main);
+    card.appendChild(top);
+
+    if (st !== null) {
+      const scale = el("div", "rc-scale");
+      STAGE_SHORT.forEach((name, i) => {
+        const seg = el("div", "rc-seg" + (i === st ? " on" : ""));
+        const b = el("b");
+        b.style.background = STAGE_COLORS[i];
+        seg.appendChild(b);
+        seg.appendChild(document.createTextNode(name));
+        scale.appendChild(seg);
+      });
+      card.appendChild(scale);
+    }
+
+    const info = el("div", "rc-info");
+    if (advice.eat_within) {
+      const p = el("div");
+      p.appendChild(el("b", "", "⏰ Eat within: "));
+      p.appendChild(document.createTextNode(advice.eat_within));
+      info.appendChild(p);
+    }
+    if (uses.length) {
+      const chips = el("div", "rc-chips");
+      uses.forEach(u => chips.appendChild(el("span", "", u)));
+      info.appendChild(chips);
+    }
+    if (tip) info.appendChild(el("div", "", "💡 " + tip));
+    if (r.alternative_label) info.appendChild(el("div", "rc-alt", "Could also be: " + r.alternative_label));
+    if (r.warnings && r.warnings.length) info.appendChild(el("div", "rc-warn", "⚠️ " + r.warnings.join(" ")));
+    if (info.children.length) card.appendChild(info);
+
+    resultsEl.appendChild(card);
   });
 }
 
