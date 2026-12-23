@@ -1,8 +1,8 @@
-# app.py - Banana Sweetness Check (CNN embedding + NN + LogisticRegression)
+# app.py - Banana Sweetness Check (CNN embedding + two small linear models)
 #
 # Pipeline:
-#   Stage 0: NearestNeighbors checks whether the object is a banana (threshold from val)
-#   Stage 1: LogisticRegression predicts 5 classes:
+#   Stage 0: banana / not-banana classifier
+#   Stage 1: ripeness classifier predicts 5 classes:
 #            unripe / ripe_slightly / ripe_sweet / overripe / rotten
 #   Stage 2: low-confidence predictions -> 'uncertain' (ask user to retake)
 #
@@ -14,7 +14,6 @@
 from pathlib import Path
 
 import cv2
-import joblib
 import numpy as np
 from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import FileResponse
@@ -25,13 +24,29 @@ BASE = Path(__file__).parent
 app = FastAPI()
 
 # ---------------------------------------------------------------------------
-# Load model package (NN + threshold + LogisticRegression + class names)
+# Load model weights (plain numbers, so no scikit-learn version problems)
 # ---------------------------------------------------------------------------
-package = joblib.load(BASE / "model.joblib")
-nn = package["nn"]
-THRESHOLD = float(package["threshold"])
-clf = package["clf"]
-CLASSES = package["classes"]          # ["unripe","ripe_slightly","ripe_sweet","overripe","rotten"]
+package = np.load(BASE / "model_v2.npz")
+STAGE_W = package["stage_W"]
+STAGE_B = package["stage_b"]
+BANANA_W = package["banana_w"]
+BANANA_B = float(package["banana_b"])
+BANANA_CUT = float(package["banana_cut"])
+CLASSES = [str(c) for c in package["classes"]]
+
+
+def banana_score(emb):
+    """How banana-like the photo is, from 0 to 1."""
+    z = float(emb @ BANANA_W) + BANANA_B
+    return float(1.0 / (1.0 + np.exp(-z)))
+
+
+def stage_probabilities(emb):
+    """One probability per ripeness class. They add up to 1."""
+    z = STAGE_W @ emb + STAGE_B
+    e = np.exp(z - z.max())
+    return e / e.sum()
+
 
 LABEL = {
     "unripe": "Unripe / Not sweet",
@@ -103,23 +118,22 @@ def analyze_cv_image(img):
         warnings.append("The photo is too dark. Try a brighter spot.")
 
     # Compute embedding (576-d, L2-normalized)
-    emb = embedding_dari_array(img).reshape(1, -1)
+    emb = embedding_dari_array(img)
 
     # ---- Stage 0: is it a banana? ----
-    dist, _ = nn.kneighbors(emb, n_neighbors=1)
-    d = float(dist[0, 0])
-    if d > THRESHOLD:
+    b = banana_score(emb)
+    if b < BANANA_CUT:
         return {
             "condition": "not_banana",
             "label": "Not a banana",
             "confidence": None,
-            "distance": round(d, 3),
+            "banana_score": round(b, 3),
             "warnings": warnings,
             "advice": ADVICE_NOT_BANANA,
         }
 
     # ---- Stage 1: 5-class classification ----
-    proba = clf.predict_proba(emb)[0]
+    proba = stage_probabilities(emb)
     idx = int(np.argmax(proba))
     conf = float(proba[idx])
     cls = CLASSES[idx]
@@ -130,7 +144,7 @@ def analyze_cv_image(img):
             "condition": "uncertain",
             "label": "Not sure - please retake",
             "confidence": round(conf, 2),
-            "distance": round(d, 3),
+            "banana_score": round(b, 3),
             "warnings": warnings,
             "advice": ADVICE_UNCERTAIN,
         }
@@ -139,7 +153,7 @@ def analyze_cv_image(img):
         "condition": cls,
         "label": LABEL[cls],
         "confidence": round(conf, 2),
-        "distance": round(d, 3),
+        "banana_score": round(b, 3),
         "warnings": warnings,
         "advice": ADVICE[cls],
     }
