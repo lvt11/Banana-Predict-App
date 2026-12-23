@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banana Sweetness Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --yellow: #F3B61F;
+    --cream-white: #fbfcf7;
+    --ink: #1e2a1c;
+    --muted: #5c6657;
+    --border: #e6ede0;
+    --display: "Bricolage Grotesque", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  html { background: var(--cream-white); overflow-x: hidden; }
+
+  /* ---------- Header ---------- */
+  .intro { position: relative; padding-top: 14px; margin-bottom: 18px; }
+  /* Colored area with a curved bottom edge. It always ends behind the photo box. */
+  .hero-bg {
+    position: absolute; z-index: -1;
+    top: -14px; bottom: -150px; left: 50%;
+    width: 100vw; transform: translateX(-50%);
+    overflow: hidden;
+  }
+  .hero-bg::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+    width: 170vw; transform: translateX(-50%);
+    border-radius: 0 0 50% 50% / 0 0 min(85vw, 100%) min(85vw, 100%);
+    background: var(--yellow);
+  }
+
+  main { max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
+
+  h1 {
+    font-family: var(--display); font-weight: 800;
+    font-size: clamp(48px, 15vw, 72px); line-height: .88; letter-spacing: -.045em;
+    margin: 14px 0 0; max-width: 7em;
+  }
+  /* Mandarin: 2 lines x 1.1 x 1.2 = 2.64, English: 3 lines x .88 = 2.64, so both titles are equally tall */
+  html[lang^="zh"] h1 { font-size: calc(1.2 * clamp(48px, 15vw, 72px)); line-height: 1.1; letter-spacing: 0; white-space: pre-line; }
+  .sub { margin: 16px 0 0; min-height: 4.5em; font-size: 14px; line-height: 1.5; font-weight: 500; }
+  @media (min-width: 540px) { .sub { min-height: 3em; } }
+
+  .upload-box {
+    position: relative;
+    width: 100%;
+    height: 236px;
+    margin: 0 auto 12px;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(80, 70, 0, 0.10);
+    transition: height .2s;
+  }
+  .icon { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet-opt { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .sheet-opt .icon { width: 26px; height: 26px; }
+  .upload-box .cam { font-size: 54px; line-height: 1; }
+  .upload-box .upload-title { font-family: "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; font-size: 18px; font-weight: 600; }
+  .upload-box { font: inherit; color: inherit; padding: 0; cursor: pointer; transition: height .2s, transform .15s, box-shadow .15s; }
+  .upload-box:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(80, 70, 0, 0.14); }
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(30, 42, 28, .45);
+  }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet {
+    width: 100%; max-width: 520px;
+    display: grid; gap: 10px;
+    background: #fff;
+    border-radius: 28px 28px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: sheet-up .22s ease-out;
+  }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet-opt {
+    padding: 16px;
+    border: 2px solid var(--yellow);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 16px "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .sheet-opt:hover, .sheet-opt:focus-visible { background: var(--yellow); }
+  .sheet-opt.cancel { border-color: var(--border); color: var(--muted); }
+  .upload-box .upload-desc { font-size: 13px; color: var(--muted); max-width: 75%; text-align: center; line-height: 1.4; }
+  .upload-box .plus-badge {
+    position: absolute; right: 16px; bottom: 16px;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--yellow);
+    display: grid; place-items: center;
+    font-size: 24px; font-weight: 800;
+    box-shadow: 0 6px 14px rgba(120, 90, 0, 0.25);
+  }
+  .upload-box[hidden] { display: none; }
+
+  /* After the first photo: white box with two buttons, camera left, gallery right */
+  .add-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin: 0 0 12px; padding: 12px;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 28px;
+    box-shadow: 0 10px 30px rgba(80, 70, 0, 0.10);
+  }
+  .add-box[hidden] { display: none; }
+  .add-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 92px; padding: 10px;
+    border: 2px solid var(--yellow);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 16px "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .add-btn .ico { font-size: 38px; line-height: 1; }
+  .add-btn:hover:not(:disabled), .add-btn:focus-visible { background: var(--yellow); }
+  .add-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .add-full { grid-column: 1 / -1; text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+  /* Photo strip: swipe left/right when photos don't fit */
+  .photo-grid {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 12px;
+    margin: 0 0 4px;
+  }
+  .photo-grid:empty { display: none; }
+  .photo-item {
+    position: relative;
+    flex: 0 0 104px;
+    width: 104px;
+    height: 104px;
+    scroll-snap-align: start;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+  .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-item .num {
+    position: absolute; top: 6px; left: 6px;
+    background: rgba(0,0,0,.62); color: #fff;
+    font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .photo-item .remove {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,.65); color: #fff;
+    border: none; border-radius: 50%;
+    width: 24px; height: 24px; font-size: 14px; cursor: pointer;
+  }
+  .photo-item.best { border: 2px solid #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.16); }
+  .photo-item .best-badge {
+    position: absolute; bottom: 4px; left: 4px; right: 4px;
+    background: #22c55e; color: #fff; font-size: 10px; font-weight: 700;
+    text-align: center; padding: 2px 4px; border-radius: 8px;
+  }
+
+  /* ANALYZE: yellow-to-white gradient, turns solid yellow on hover */
+  .btn-row { margin-top: 10px; }
+  .btn-analyze {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 18px 24px;
+    border: 2.5px solid var(--yellow);
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: none;
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .25s;
+  }
+  .btn-analyze::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--yellow);
+    opacity: 0;
+    transition: opacity .25s;
+  }
+  .btn-analyze:hover:not(:disabled)::before,
+  .btn-analyze:focus-visible::before { opacity: 1; }
+  .btn-analyze:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(243, 182, 31, .35); }
+  .btn-analyze:active:not(:disabled) { transform: scale(.98); }
+  .btn-analyze:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .btn-analyze:disabled { opacity: .6; cursor: not-allowed; }
+
+  input[type=file] { display: none; }
+  #status { font-size: 15px; color: var(--muted); min-height: 22px; margin: 10px 0 4px; }
+
+  .winner-banner {
+    display: none; align-items: center; gap: 12px;
+    background: #e3f6e8; color: #14532d; font-weight: 700;
+    padding: 14px 16px; border-radius: 20px; margin: 12px 0;
+    font-size: 15px; line-height: 1.4;
+  }
+  .winner-banner .trophy { font-size: 30px; line-height: 1; }
+  .results-list { margin-top: 8px; display: grid; gap: 12px; }
+  .result-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 22px;
+    padding: 14px; box-shadow: 0 6px 18px rgba(80, 70, 0, .07);
+  }
+  .result-card.winner { border: 2px solid #22c55e; }
+  .rc-top { display: flex; gap: 12px; align-items: center; }
+  .rc-thumb { width: 68px; height: 68px; flex: none; border-radius: 16px; object-fit: cover; background: #f3f4ee; }
+  .rc-main { flex: 1; min-width: 0; }
+  .rc-title { font-family: "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; font-size: 18px; font-weight: 600; margin: 6px 0 4px; }
+  .rc-conf { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .rc-bar { flex: 1; height: 8px; border-radius: 99px; background: #eceee6; overflow: hidden; }
+  .rc-bar i { display: block; height: 100%; background: linear-gradient(to right, #e53935, #fb8c00, #fdd835, #43a047); }
+  .rc-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 16px 3px 4px; }
+  .rc-seg { text-align: center; font-size: 11px; color: var(--muted); }
+  .rc-seg b { display: block; height: 10px; border-radius: 99px; margin-bottom: 6px; opacity: .55; }
+  .rc-seg.on { color: var(--ink); font-weight: 800; }
+  .rc-seg.on b { height: 14px; margin: -2px 0 4px; opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+  .rc-info { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px; font-size: 14px; }
+  .rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rc-chips span { background: #fff6d6; border: 1px solid #f3dd8a; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .rc-alt { font-size: 12px; color: var(--muted); }
+  .rc-warn { background: #fef3c7; color: #92400e; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+
+  .condition-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+  .condition-normal, .condition-ripe_slightly, .condition-ripe_sweet, .condition-overripe { background: #dcfce7; color: #166534; }
+  .condition-unripe     { background: #fef3c7; color: #92400e; }
+  .condition-rotten     { background: #fee2e2; color: #991b1b; }
+  .condition-not_banana { background: #e5e7eb; color: #374151; }
+  .condition-uncertain  { background: #fef3c7; color: #92400e; }
+
+  /* Language switch, top right */
+  .lang { display: flex; width: max-content; margin-left: auto; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .lang button {
+    min-width: 56px; min-height: 40px; padding: 0 14px;
+    border: 0; background: transparent; color: var(--ink);
+    font: 700 13px "Plus Jakarta Sans", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .lang button:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+
+  /* Loading: a banana that ripens while a scan line passes over it */
+  .loader {
+    display: grid; justify-items: center; gap: 12px;
+    margin: 14px 0; padding: 22px 16px;
+    background: #fff; border: 1px solid var(--border); border-radius: 22px;
+    box-shadow: 0 6px 18px rgba(80, 70, 0, .07);
+    font-weight: 600;
+  }
+  .loader[hidden] { display: none; }
+  .loader-pic { position: relative; width: 130px; height: 100px; overflow: hidden; }
+  .loader-pic svg { width: 100%; height: 100%; animation: sway 1.6s ease-in-out infinite; }
+  .loader-pic .peel { animation: ripen 3.2s ease-in-out infinite alternate; }
+  .loader-pic::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px;
+    border-radius: 99px; background: #22c55e; box-shadow: 0 0 12px 3px rgba(34, 197, 94, .5);
+    animation: scan 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes ripen { 0% { fill: #8fc94a; } 50% { fill: #f5d04e; } 100% { fill: #a5672a; } }
+  @keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  @keyframes scan { from { transform: translateX(0); } to { transform: translateX(126px); } }
+  .dots i { display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-radius: 50%; background: var(--yellow); animation: dot 1s infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .loader svg, .loader-pic::after, .dots i { animation: none; }
+  }
+
+  .note { font-size: 12px; color: var(--muted); margin-top: 22px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<!-- Line icons, used with <use href="#icon-..."> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon-camera" viewBox="0 0 48 48">
+    <path d="M9 14 H16 V13 a4 4 0 0 1 4 -4 h8 a4 4 0 0 1 4 4 v1 h7 a5 5 0 0 1 5 5 v17 a5 5 0 0 1 -5 5 H9 a5 5 0 0 1 -5 -5 V19 a5 5 0 0 1 5 -5 Z"/>
+    <circle cx="24" cy="28" r="8"/>
+    <circle cx="37.5" cy="21" r="1" fill="currentColor"/>
+  </symbol>
+  <symbol id="icon-photo" viewBox="0 0 48 48">
+    <rect x="14" y="6" width="30" height="24" rx="3.5"/>
+    <circle cx="21.5" cy="13.5" r="2.6"/>
+    <path d="M15 28.5 L22.5 21 L27 24.5 L34.5 15.5 L43.5 25.5"/>
+    <path d="M10.5 18 L7.2 30.6 a3.2 3.2 0 0 0 2.3 3.9 L32.8 40.7 a3.2 3.2 0 0 0 3.9 -2.3 L37.6 35"/>
+  </symbol>
+</svg>
+
+
+<main>
+  <header class="intro">
+  <div class="hero-bg"></div>
+  <div class="lang" role="group" aria-label="Language / 語言">
+    <button type="button" id="lang-en" lang="en">EN</button>
+    <button type="button" id="lang-zh" lang="zh-Hant-TW">中文</button>
+  </div>
+
+  <h1 data-t="title"></h1>
+  <p class="sub" data-t="sub"></p>
+  </header>
+
+  <button type="button" class="upload-box" id="upload-box">
+    <span class="cam"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg></span>
+    <span class="upload-title" data-t="addTitle"></span>
+    <span class="upload-desc" data-t="addDesc"></span>
+    <span class="plus-badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 V19 M5 12 H19"/></svg></span>
+  </button>
+
+  <div class="add-box" id="add-box" hidden>
+    <button type="button" class="add-btn" id="add-camera"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg></span><span data-t="takePhoto"></span></button>
+    <button type="button" class="add-btn" id="add-gallery"><span class="ico"><svg class="icon" aria-hidden="true"><use href="#icon-photo"/></svg></span><span data-t="fromGallery"></span></button>
+    <span class="add-full" id="add-full" data-t="full" hidden></span>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog">
+      <button type="button" class="sheet-opt" id="pick-camera"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span data-t="takePhoto"></span></button>
+      <button type="button" class="sheet-opt" id="pick-gallery"><svg class="icon" aria-hidden="true"><use href="#icon-photo"/></svg><span data-t="fromGallery"></span></button>
+      <button type="button" class="sheet-opt cancel" id="pick-cancel" data-t="cancel"></button>
+    </div>
+  </div>
+  <input type="file" id="file-camera" accept="image/*" capture="environment">
+  <input type="file" id="file-input" accept="image/*">
+
+  <div class="photo-grid" id="photo-grid"></div>
+
+  <div class="btn-row" id="actions" style="display:none;">
+    <button class="btn-analyze" id="analyze" data-t="analyze"></button>
+  </div>
+
+  <div class="loader" id="loader" role="status" hidden>
+    <div class="loader-pic" aria-hidden="true">
+      <svg viewBox="0 0 130 100">
+        <path class="peel" d="M22 20 C20 62 58 92 110 72 C116 70 117 62 111 61 C78 64 50 48 36 16 C33 10 23 11 22 20 Z"/>
+        <path d="M21 21 L20 9 L31 7 L35 15 Z M109 72 L118 68 L117 60 L110 61 Z" fill="#5b4220"/>
+      </svg>
+    </div>
+    <div><span id="loader-text"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  </div>
+  <div id="status"></div>
+  <div class="winner-banner" id="winner"></div>
+  <div class="results-list" id="results"></div>
+
+  <p class="note" data-t="note"></p>
+</main>
+
+<script>
+const MAX_PHOTOS = 10;
+const MIN_LOADING_MS = 1500;   // keep the animation visible even when the server is very fast
+
+// ---------- Text in both languages ----------
+const TEXT = {
+  en: {
+    title: "Banana Sweetness Check",
+    sub: "Upload banana photos (up to 10). Our machine checks ripeness, detects spoilage, and tells you which one is sweetest.",
+    addTitle: "Add banana photo",
+    addDesc: "Tap to take a photo or choose from gallery",
+    takePhoto: "Take a photo",
+    fromGallery: "From gallery",
+    cancel: "Cancel",
+    full: "Maximum 10 photos",
+    analyze: "ANALYZE",
+    note: "Estimate based on peel appearance. Lighting and background can shift the result. For best accuracy, use a plain background and bright, even light.",
+    sweetest: "Sweetest",
+    confidence: "Confidence",
+    eatWithin: "Eat within: ",
+    couldBe: "Could also be: ",
+    failed: "Failed: ",
+    banana: n => "Banana " + n,
+    remove: n => "Remove photo " + n,
+    analyzing: n => `Analyzing ${n} banana${n > 1 ? "s" : ""}`,
+    stages: ["Unripe", "Slightly", "Sweet", "Very", "Rotten"],
+    badge: {
+      unripe: "UNRIPE", ripe_slightly: "SLIGHTLY SWEET", ripe_sweet: "SWEET", overripe: "VERY SWEET",
+      rotten: "ROTTEN", not_banana: "NOT A BANANA", uncertain: "NOT SURE"
+    }
+  },
+  zh: {
+    title: "香蕉\n甜度檢測",
+    sub: "上傳香蕉照片（最多 10 張）。我們的機器會檢查熟度、偵測是否腐壞，並告訴你哪一根最甜。",
+    addTitle: "新增香蕉照片",
+    addDesc: "點一下即可拍照，或從相簿選擇",
+    takePhoto: "拍照",
+    fromGallery: "從相簿選擇",
+    cancel: "取消",
+    full: "最多 10 張照片",
+    analyze: "開始分析",
+    note: "結果是根據香蕉皮外觀的估計，光線和背景都可能影響結果。建議使用素色背景，並在明亮均勻的光線下拍攝。",
+    sweetest: "最甜",
+    confidence: "信心度",
+    eatWithin: "建議食用時間：",
+    couldBe: "也可能是：",
+    failed: "發生錯誤：",
+    banana: n => "香蕉 " + n,
+    remove: n => "移除照片 " + n,
+    analyzing: n => `正在分析 ${n} 根香蕉`,
+    stages: ["未熟", "微甜", "甜", "很甜", "腐壞"],
+    badge: {
+      unripe: "未熟", ripe_slightly: "微甜", ripe_sweet: "甜", overripe: "很甜",
+      rotten: "腐壞", not_banana: "不是香蕉", uncertain: "不確定"
+    }
+  }
+};
+
+// The server answers in English, so the Mandarin result text lives here
+const ZH_RESULT = {
+  unripe:        { label: "未熟／不甜", eat: "4–6 天（室溫）", uses: ["炸香蕉", "水煮香蕉", "香蕉脆片"], tip: "和蘋果或熟香蕉一起放進紙袋，可以加速熟成。" },
+  ripe_slightly: { label: "微甜", eat: "2–3 天內", uses: ["香蕉蛋糕", "鬆餅", "炸香蕉", "果昔"], tip: "口感還偏硬，適合料理或烘焙。" },
+  ripe_sweet:    { label: "甜", eat: "1–2 天內", uses: ["直接吃", "果昔", "麥片", "奶昔"], tip: "今天不吃的話，放冰箱可以延緩熟成。" },
+  overripe:      { label: "很甜", eat: "今天或明天", uses: ["果昔", "香蕉蛋糕", "奶昔"], tip: "請盡快吃完，或剝皮後冷凍，之後打成果昔。" },
+  rotten:        { label: "腐壞", eat: "請勿食用", uses: [], tip: "這根香蕉看起來已經腐壞。請檢查是否發霉或有異味，不要食用。" },
+  not_banana:    { label: "不是香蕉", eat: "-", uses: [], tip: "這張照片看起來不像香蕉。請用素色背景和均勻光線，上傳清楚的香蕉照片。" },
+  uncertain:     { label: "不確定，請重拍", eat: "-", uses: [], tip: "系統無法確定結果。請在光線較好的地方，用素色背景重拍。" }
+};
+const ZH_SERVER = {
+  "The photo is too dark. Try a brighter spot.": "照片太暗了，請到亮一點的地方拍攝。",
+  "Photo is too large (max 10 MB).": "照片檔案太大（上限 10 MB）。",
+  "The file is not a valid image.": "這個檔案不是有效的圖片。"
+};
+
+let lang = "en";
+try {
+  if (localStorage.getItem("lang") === "zh") { lang = "zh"; }
+} catch (e) { /* storage blocked: start in English */ }
+const t = key => TEXT[lang][key];
+
+// Translate a message that came from the server
+function serverText(msg) {
+  if (lang === "en") { return msg; }
+  const m = /^Photo (\d+): (.*)$/.exec(msg);
+  if (m) { return `照片 ${m[1]}：${ZH_SERVER[m[2]] || m[2]}`; }
+  return ZH_SERVER[msg] || msg;
+}
+
+function summaryText(d) {
+  if (lang === "en") { return d.summary; }
+  const ids = cond => d.bananas.filter(b => b.condition === cond).map(b => "#" + b.index).join("、");
+  const ripe = d.bananas.filter(b => ["ripe_slightly", "ripe_sweet", "overripe"].includes(b.condition));
+  let out = "沒有找到可以吃的熟香蕉。";
+  if (d.best) {
+    out = ripe.length > 1 ? `香蕉 #${d.best} 最甜，也最熟。` : `香蕉 #${d.best} 是唯一可以吃的熟香蕉。`;
+  }
+  if (ids("not_banana")) { out += `照片 ${ids("not_banana")} 看起來不像香蕉，請重拍。`; }
+  if (ids("uncertain")) { out += `照片 ${ids("uncertain")} 不夠清楚，請重拍。`; }
+  if (ids("rotten")) { out += `香蕉 ${ids("rotten")} 看起來已經腐壞，請勿食用。`; }
+  if (ids("unripe")) { out += `香蕉 ${ids("unripe")} 還沒熟。`; }
+  return out;
+}
+
+const fileInput = document.getElementById("file-input");
+const cameraInput = document.getElementById("file-camera");
+const uploadBox = document.getElementById("upload-box");
+const addBox = document.getElementById("add-box");
+const addCameraBtn = document.getElementById("add-camera");
+const addGalleryBtn = document.getElementById("add-gallery");
+const addFullEl = document.getElementById("add-full");
+const photoGrid = document.getElementById("photo-grid");
+const statusEl = document.getElementById("status");
+const winnerEl = document.getElementById("winner");
+const resultsEl = document.getElementById("results");
+const actions = document.getElementById("actions");
+const analyzeBtn = document.getElementById("analyze");
+const loaderEl = document.getElementById("loader");
+const loaderText = document.getElementById("loader-text");
+
+let photos = [];
+let lastResults = null;
+let busy = false;
+
+// Status is kept as a function, so it can be written again in the other language
+let statusFn = () => "";
+function setStatus(fn) {
+  statusFn = fn;
+  statusEl.textContent = fn();
+}
+
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+}
+
+function renderPhotos() {
+  photoGrid.innerHTML = "";
+  photos.forEach((f, idx) => {
+    const item = document.createElement("div");
+    item.className = "photo-item";
+
+    const img = document.createElement("img");
+    img.src = urlOf(f);
+    img.alt = t("banana")(idx + 1);
+    item.appendChild(img);
+
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = "#" + (idx + 1);
+    item.appendChild(num);
+
+    const rm = document.createElement("button");
+    rm.className = "remove";
+    rm.textContent = "×";
+    rm.setAttribute("aria-label", t("remove")(idx + 1));
+    rm.disabled = busy;
+    rm.addEventListener("click", () => {
+      photos.splice(idx, 1);
+      lastResults = null;
+      renderPhotos();
+      renderResults();
+      refreshUI();
+    });
+    item.appendChild(rm);
+
+    if (lastResults) {
+      const r = lastResults.bananas.find(b => b.index === idx + 1);
+      if (r && r.is_best) {
+        item.classList.add("best");
+        const badge = document.createElement("span");
+        badge.className = "best-badge";
+        badge.textContent = "🏆 " + t("sweetest");
+        item.appendChild(badge);
+      }
+    }
+    photoGrid.appendChild(item);
+  });
+}
+
+const STAGES = ["Not sweet", "Slightly sweet", "Sweet", "Very sweet", "Rotten"];
+const STAGE_COLORS = ["#8fc94a", "#d6e37c", "#f5d04e", "#a5672a", "#b9bcc0"];
+const FALLBACK = [
+  { uses: ["Wait a few days"], tip: "Keep it at room temperature to ripen." },
+  { uses: ["Fruit bowl", "Oatmeal"], tip: "Good to eat in a day or two." },
+  { uses: ["Snack", "Pancakes"], tip: "Great to eat right now." },
+  { uses: ["Smoothie", "Banana bread"], tip: "Eat soon, or freeze it." },
+  { uses: [], tip: "Not recommended to eat." }
+];
+
+const urlOf = f => f._url || (f._url = URL.createObjectURL(f));
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function stageOf(r) {
+  const c = r.condition || "normal";
+  if (c === "not_banana" || c === "uncertain") return null;
+  if (c === "rotten") return 4;
+  if (c === "unripe") return 0;
+  const l = (r.label || "").toLowerCase();
+  if (/rotten/.test(l)) return 4;
+  if (/very|over/.test(l)) return 3;
+  if (/slight/.test(l)) return 1;
+  if (/not sweet|unripe/.test(l)) return 0;
+  if (/sweet|ripe/.test(l)) return 2;
+  return null;
+}
+
+function renderResults() {
+  resultsEl.innerHTML = "";
+  winnerEl.style.display = "none";
+  if (!lastResults) return;
+
+  if (lastResults.best && lastResults.best !== 0) {
+    winnerEl.innerHTML = '<span class="trophy">🏆</span><span></span>';
+    winnerEl.lastChild.textContent = summaryText(lastResults);
+    winnerEl.style.display = "flex";
+  } else {
+    setStatus(() => lastResults ? summaryText(lastResults) : "");
+  }
+
+  lastResults.bananas.forEach(r => {
+    const cond = r.condition || "normal";
+    const st = stageOf(r);
+    const advice = r.advice || {};
+    const zh = lang === "zh" ? ZH_RESULT[cond] : null;
+
+    let uses = zh ? zh.uses : (advice.best_for || []);
+    let tip = zh ? zh.tip : (advice.tip || "");
+    const eat = zh ? zh.eat : advice.eat_within;
+    if (st !== null && !uses.length && !tip) { uses = FALLBACK[st].uses; tip = FALLBACK[st].tip; }
+
+    const card = el("div", "result-card" + (r.is_best ? " winner" : ""));
+
+    const top = el("div", "rc-top");
+    const photo = photos[r.index - 1];
+    if (photo) {
+      const im = el("img", "rc-thumb");
+      im.src = urlOf(photo);
+      im.alt = t("banana")(r.index);
+      top.appendChild(im);
+    }
+    const main = el("div", "rc-main");
+    const badgeText = t("badge")[cond] || String(r.label).toUpperCase();
+    main.appendChild(el("span", "condition-badge condition-" + cond, badgeText));
+    main.appendChild(el("div", "rc-title", `#${r.index} · ${zh ? zh.label : r.label}`));
+    if (r.confidence !== null && r.confidence !== undefined) {
+      const pct = Math.round(r.confidence * 100);
+      const conf = el("div", "rc-conf");
+      conf.appendChild(el("span", "", t("confidence")));
+      const bar = el("div", "rc-bar");
+      const fill = el("i");
+      fill.style.clipPath = `inset(0 ${100 - pct}% 0 0 round 99px)`;
+      bar.appendChild(fill);
+      conf.appendChild(bar);
+      conf.appendChild(el("span", "", pct + "%"));
+      main.appendChild(conf);
+    }
+    top.appendChild(main);
+    card.appendChild(top);
+
+    if (st !== null) {
+      const scale = el("div", "rc-scale");
+      t("stages").forEach((name, i) => {
+        const seg = el("div", "rc-seg" + (i === st ? " on" : ""));
+        const b = el("b");
+        b.style.background = STAGE_COLORS[i];
+        seg.appendChild(b);
+        seg.appendChild(document.createTextNode(name));
+        scale.appendChild(seg);
+      });
+      card.appendChild(scale);
+    }
+
+    const info = el("div", "rc-info");
+    if (eat) {
+      const p = el("div");
+      p.appendChild(el("b", "", "⏰ " + t("eatWithin")));
+      p.appendChild(document.createTextNode(eat));
+      info.appendChild(p);
+    }
+    if (uses.length) {
+      const chips = el("div", "rc-chips");
+      uses.forEach(u => chips.appendChild(el("span", "", u)));
+      info.appendChild(chips);
+    }
+    if (tip) info.appendChild(el("div", "", "💡 " + tip));
+    if (r.alternative_label) info.appendChild(el("div", "rc-alt", t("couldBe") + r.alternative_label));
+    if (r.warnings && r.warnings.length) info.appendChild(el("div", "rc-warn", "⚠️ " + r.warnings.map(serverText).join(" ")));
+    if (info.children.length) card.appendChild(info);
+
+    resultsEl.appendChild(card);
+  });
+}
+
+function refreshUI() {
+  const n = photos.length;
+  const full = n >= MAX_PHOTOS;
+  actions.style.display = n > 0 ? "block" : "none";
+  // No photos yet: big box. At least one photo: the two buttons.
+  uploadBox.hidden = n > 0;
+  addBox.hidden = n === 0;
+  addCameraBtn.disabled = full || busy;
+  addGalleryBtn.disabled = full || busy;
+  addFullEl.hidden = !full;
+  analyzeBtn.disabled = n < 1 || busy;
+}
+
+function onPick(e) {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f || busy) return;
+  if (photos.length >= MAX_PHOTOS) {
+    setStatus(() => t("full"));
+    return;
+  }
+  photos.push(f);
+  lastResults = null;
+  setStatus(() => "");
+  renderPhotos();
+  renderResults();
+  refreshUI();
+  requestAnimationFrame(() => { photoGrid.scrollLeft = photoGrid.scrollWidth; });
+}
+[fileInput, cameraInput].forEach(i => i.addEventListener("change", onPick));
+const sheet = document.getElementById("sheet");
+const closeSheet = () => { sheet.hidden = true; };
+uploadBox.addEventListener("click", () => { sheet.hidden = false; });
+sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+document.getElementById("pick-cancel").addEventListener("click", closeSheet);
+document.getElementById("pick-camera").addEventListener("click", () => { closeSheet(); cameraInput.click(); });
+document.getElementById("pick-gallery").addEventListener("click", () => { closeSheet(); fileInput.click(); });
+addCameraBtn.addEventListener("click", () => { cameraInput.click(); });
+addGalleryBtn.addEventListener("click", () => { fileInput.click(); });
+
+function setBusy(on) {
+  busy = on;
+  loaderEl.hidden = !on;
+  loaderText.textContent = on ? t("analyzing")(photos.length) : "";
+  renderPhotos();
+  refreshUI();
+}
+
+analyzeBtn.addEventListener("click", async () => {
+  if (photos.length === 0 || busy) return;
+  lastResults = null;
+  setStatus(() => "");
+  renderResults();
+  setBusy(true);
+  loaderEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const minWait = new Promise(done => setTimeout(done, MIN_LOADING_MS));
+
+  try {
+    const blobs = await Promise.all(photos.map(f => shrink(f)));
+    const fd = new FormData();
+    blobs.forEach((b, i) => fd.append("files", b, `b${i + 1}.jpg`));
+    const res = await fetch("/compareN", { method: "POST", body: fd });
+    if (!res.ok) throw new Error("server " + res.status);
+    const d = await res.json();
+    await minWait;
+    if (d.error) {
+      setStatus(() => serverText(d.error));
+    } else {
+      lastResults = d;
+    }
+  } catch (e) {
+    setStatus(() => t("failed") + e.message);
+  } finally {
+    setBusy(false);
+    renderResults();
+  }
+});
+
+// ---------- Language switch ----------
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem("lang", next); } catch (e) { /* not saved, still works */ }
+  document.documentElement.lang = next === "zh" ? "zh-Hant-TW" : "en";
+  document.title = t("title").replace("\n", "");
+  document.querySelectorAll("[data-t]").forEach(node => { node.textContent = t(node.dataset.t); });
+  document.getElementById("lang-en").setAttribute("aria-pressed", String(next === "en"));
+  document.getElementById("lang-zh").setAttribute("aria-pressed", String(next === "zh"));
+  if (busy) { loaderText.textContent = t("analyzing")(photos.length); }
+  statusEl.textContent = statusFn();
+  renderPhotos();
+  renderResults();
+  refreshUI();
+}
+document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
+document.getElementById("lang-zh").addEventListener("click", () => setLang("zh"));
+
+setLang(lang);
+</script>
+</body>
+</html>
